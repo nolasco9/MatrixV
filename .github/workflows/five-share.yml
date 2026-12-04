@@ -23,8 +23,18 @@ on:
       bundle:
         description: "Encrypted program + settings (sent by matrixv.py)"
         required: true
+      encoder:
+        description: "Settings module of the movie: CPUEncoder (Standard), LowEncoder (Low) or WefimEncoder (Low, 5 qualities)"
+        required: false
+        default: "CPUEncoder"
+      version:
+        description: "Low encoder only: 8bit or 10bit (the same as the hub's)"
+        required: false
+        default: ""
 
 env:
+  ENCODER_MODULE: ${{ inputs.encoder || 'CPUEncoder' }}
+  ENCODE_VERSION: ${{ inputs.version }}
   GH_REPO: ${{ inputs.hub }}
   SCRATCH_TAG: ${{ inputs.tag }}
   LINK_KEY: ${{ secrets.LINK_KEY }}
