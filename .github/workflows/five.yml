@@ -177,6 +177,14 @@ jobs:
             echo "WORK=$GITHUB_WORKSPACE/work" >> "$GITHUB_ENV"
           fi
 
+      - name: Install fdkaac
+        # HE-AAC audio; if it cannot be installed the audio falls back to ffmpeg's AAC (old settings)
+        run: |
+          sudo apt-get install -y -qq fdkaac >/dev/null 2>&1 || \
+            { sudo apt-get update -qq >/dev/null 2>&1 && sudo apt-get install -y -qq fdkaac >/dev/null 2>&1; } || \
+            echo "::warning::fdkaac could not be installed - the audio uses ffmpeg's AAC"
+          command -v fdkaac >/dev/null && echo "fdkaac ready" || true
+
       - name: Encode audio
         run: python3 split_encode.py audio
 
@@ -201,6 +209,12 @@ jobs:
           else
             echo "WORK=$GITHUB_WORKSPACE/work" >> "$GITHUB_ENV"
           fi
+
+      - name: Cover image
+        # attach.png in this repository (next to the workflows) becomes the cover of every file; none = no cover
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/contents/attach.png" -H "Accept: application/vnd.github.raw" > attach.png 2>/dev/null \
+            && file attach.png | grep -q "PNG image" && echo "cover image found" || { rm -f attach.png; echo "no cover image"; }
 
       - name: Join pieces, add audio and chapters
         run: python3 split_encode.py merge
