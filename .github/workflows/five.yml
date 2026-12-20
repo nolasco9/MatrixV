@@ -78,7 +78,13 @@ jobs:
 
       - name: Install ffmpeg
         run: |
-          curl -fsSL "$FFMPEG_URL" | tar -xJ -C /opt
+          # to a file first (a dropped connection must not feed half an archive to tar), up to 5 tries
+          for try in 1 2 3 4 5; do
+            curl -fsSL --connect-timeout 20 -o /tmp/ffmpeg.tar.xz "$FFMPEG_URL" && tar -xJf /tmp/ffmpeg.tar.xz -C /opt && break
+            echo "ffmpeg download failed (try $try of 5) - trying again"; rm -f /tmp/ffmpeg.tar.xz; sleep $((try * 10))
+          done
+          rm -f /tmp/ffmpeg.tar.xz
+          test -x /opt/ffmpeg-master-latest-linux64-gpl/bin/ffmpeg
           echo "/opt/ffmpeg-master-latest-linux64-gpl/bin" >> "$GITHUB_PATH"
 
       - name: Work folder on the large disk
@@ -146,7 +152,13 @@ jobs:
 
       - name: Install ffmpeg
         run: |
-          curl -fsSL "$FFMPEG_URL" | tar -xJ -C /opt
+          # to a file first (a dropped connection must not feed half an archive to tar), up to 5 tries
+          for try in 1 2 3 4 5; do
+            curl -fsSL --connect-timeout 20 -o /tmp/ffmpeg.tar.xz "$FFMPEG_URL" && tar -xJf /tmp/ffmpeg.tar.xz -C /opt && break
+            echo "ffmpeg download failed (try $try of 5) - trying again"; rm -f /tmp/ffmpeg.tar.xz; sleep $((try * 10))
+          done
+          rm -f /tmp/ffmpeg.tar.xz
+          test -x /opt/ffmpeg-master-latest-linux64-gpl/bin/ffmpeg
           echo "/opt/ffmpeg-master-latest-linux64-gpl/bin" >> "$GITHUB_PATH"
 
       - name: Wait for my piece
@@ -166,7 +178,13 @@ jobs:
 
       - name: Install ffmpeg
         run: |
-          curl -fsSL "$FFMPEG_URL" | tar -xJ -C /opt
+          # to a file first (a dropped connection must not feed half an archive to tar), up to 5 tries
+          for try in 1 2 3 4 5; do
+            curl -fsSL --connect-timeout 20 -o /tmp/ffmpeg.tar.xz "$FFMPEG_URL" && tar -xJf /tmp/ffmpeg.tar.xz -C /opt && break
+            echo "ffmpeg download failed (try $try of 5) - trying again"; rm -f /tmp/ffmpeg.tar.xz; sleep $((try * 10))
+          done
+          rm -f /tmp/ffmpeg.tar.xz
+          test -x /opt/ffmpeg-master-latest-linux64-gpl/bin/ffmpeg
           echo "/opt/ffmpeg-master-latest-linux64-gpl/bin" >> "$GITHUB_PATH"
 
       - name: Work folder on the large disk
@@ -177,13 +195,38 @@ jobs:
             echo "WORK=$GITHUB_WORKSPACE/work" >> "$GITHUB_ENV"
           fi
 
+      - name: Restore fdkaac
+        uses: actions/cache@v4
+        with:
+          path: ~/fdk
+          key: fdkaac-1.0.9-fdk-aac-2.0.3-${{ runner.os }}-${{ runner.arch }}
+
       - name: Install fdkaac
-        # HE-AAC audio; if it cannot be installed the audio falls back to ffmpeg's AAC (old settings)
+        # The full Fraunhofer encoder (HE-AAC). Ubuntu's own fdkaac is built on the "free" library, which has no
+        # HE-AAC. Built once from the official sources - fdkaac v1.0.9 with fdk-aac v2.0.3 linked in - and kept in
+        # the cache above. If that fails: Ubuntu's fdkaac (AAC-LC only); a format whose HE-AAC cannot be made
+        # then falls back to ffmpeg's AAC (old settings).
         run: |
-          sudo apt-get install -y -qq fdkaac >/dev/null 2>&1 || \
-            { sudo apt-get update -qq >/dev/null 2>&1 && sudo apt-get install -y -qq fdkaac >/dev/null 2>&1; } || \
-            echo "::warning::fdkaac could not be installed - the audio uses ffmpeg's AAC"
-          command -v fdkaac >/dev/null && echo "fdkaac ready" || true
+          FDK="$HOME/fdk/bin"
+          if [ ! -x "$FDK/fdkaac" ]; then
+            if { git clone -q --depth 1 --branch v1.0.9 https://github.com/nu774/fdkaac /tmp/fdkaac-src \
+                 && cmake -S /tmp/fdkaac-src -B /tmp/fdkaac-build -DCMAKE_BUILD_TYPE=Release -DFDKAAC_BUILD_FDK_AAC=ON \
+                 && cmake --build /tmp/fdkaac-build -j"$(nproc)"; } > /tmp/fdkaac-build.log 2>&1 \
+               && mkdir -p "$FDK" && cp /tmp/fdkaac-build/fdkaac "$FDK/"; then
+              echo "fdkaac built"
+            else
+              tail -n 15 /tmp/fdkaac-build.log; echo "::warning::fdkaac could not be built"
+            fi
+          fi
+          if [ -x "$FDK/fdkaac" ] && ffmpeg -v error -f lavfi -i anullsrc=r=48000:cl=stereo -t 1 -c:a pcm_s16le -f wav - \
+               | "$FDK/fdkaac" -S --ignorelength -p 5 -b 48000 -o /tmp/he-test.m4a - ; then
+            echo "$FDK" >> "$GITHUB_PATH"
+            echo "fdkaac ready (HE-AAC)"
+          else
+            echo "::warning::fdkaac with HE-AAC is not available - HE-AAC formats use ffmpeg's AAC"
+            sudo apt-get install -y -qq fdkaac >/dev/null 2>&1 || \
+              { sudo apt-get update -qq >/dev/null 2>&1 && sudo apt-get install -y -qq fdkaac >/dev/null 2>&1; } || true
+          fi
 
       - name: Encode audio
         run: python3 split_encode.py audio
@@ -199,7 +242,13 @@ jobs:
 
       - name: Install ffmpeg
         run: |
-          curl -fsSL "$FFMPEG_URL" | tar -xJ -C /opt
+          # to a file first (a dropped connection must not feed half an archive to tar), up to 5 tries
+          for try in 1 2 3 4 5; do
+            curl -fsSL --connect-timeout 20 -o /tmp/ffmpeg.tar.xz "$FFMPEG_URL" && tar -xJf /tmp/ffmpeg.tar.xz -C /opt && break
+            echo "ffmpeg download failed (try $try of 5) - trying again"; rm -f /tmp/ffmpeg.tar.xz; sleep $((try * 10))
+          done
+          rm -f /tmp/ffmpeg.tar.xz
+          test -x /opt/ffmpeg-master-latest-linux64-gpl/bin/ffmpeg
           echo "/opt/ffmpeg-master-latest-linux64-gpl/bin" >> "$GITHUB_PATH"
 
       - name: Work folder on the large disk
