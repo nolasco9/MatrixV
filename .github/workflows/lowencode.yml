@@ -87,7 +87,13 @@ jobs:
 
       - name: Install ffmpeg
         run: |
-          curl -fsSL "$FFMPEG_URL" | tar -xJ -C /opt
+          # to a file first (a dropped connection must not feed half an archive to tar), up to 5 tries
+          for try in 1 2 3 4 5; do
+            curl -fsSL --connect-timeout 20 -o /tmp/ffmpeg.tar.xz "$FFMPEG_URL" && tar -xJf /tmp/ffmpeg.tar.xz -C /opt && break
+            echo "ffmpeg download failed (try $try of 5) - trying again"; rm -f /tmp/ffmpeg.tar.xz; sleep $((try * 10))
+          done
+          rm -f /tmp/ffmpeg.tar.xz
+          test -x /opt/ffmpeg-master-latest-linux64-gpl/bin/ffmpeg
           echo "/opt/ffmpeg-master-latest-linux64-gpl/bin" >> "$GITHUB_PATH"
 
       - name: Work folder on the large disk
@@ -155,7 +161,13 @@ jobs:
 
       - name: Install ffmpeg
         run: |
-          curl -fsSL "$FFMPEG_URL" | tar -xJ -C /opt
+          # to a file first (a dropped connection must not feed half an archive to tar), up to 5 tries
+          for try in 1 2 3 4 5; do
+            curl -fsSL --connect-timeout 20 -o /tmp/ffmpeg.tar.xz "$FFMPEG_URL" && tar -xJf /tmp/ffmpeg.tar.xz -C /opt && break
+            echo "ffmpeg download failed (try $try of 5) - trying again"; rm -f /tmp/ffmpeg.tar.xz; sleep $((try * 10))
+          done
+          rm -f /tmp/ffmpeg.tar.xz
+          test -x /opt/ffmpeg-master-latest-linux64-gpl/bin/ffmpeg
           echo "/opt/ffmpeg-master-latest-linux64-gpl/bin" >> "$GITHUB_PATH"
 
       - name: Wait for my piece
@@ -175,7 +187,13 @@ jobs:
 
       - name: Install ffmpeg
         run: |
-          curl -fsSL "$FFMPEG_URL" | tar -xJ -C /opt
+          # to a file first (a dropped connection must not feed half an archive to tar), up to 5 tries
+          for try in 1 2 3 4 5; do
+            curl -fsSL --connect-timeout 20 -o /tmp/ffmpeg.tar.xz "$FFMPEG_URL" && tar -xJf /tmp/ffmpeg.tar.xz -C /opt && break
+            echo "ffmpeg download failed (try $try of 5) - trying again"; rm -f /tmp/ffmpeg.tar.xz; sleep $((try * 10))
+          done
+          rm -f /tmp/ffmpeg.tar.xz
+          test -x /opt/ffmpeg-master-latest-linux64-gpl/bin/ffmpeg
           echo "/opt/ffmpeg-master-latest-linux64-gpl/bin" >> "$GITHUB_PATH"
 
       - name: Work folder on the large disk
@@ -200,7 +218,13 @@ jobs:
 
       - name: Install ffmpeg
         run: |
-          curl -fsSL "$FFMPEG_URL" | tar -xJ -C /opt
+          # to a file first (a dropped connection must not feed half an archive to tar), up to 5 tries
+          for try in 1 2 3 4 5; do
+            curl -fsSL --connect-timeout 20 -o /tmp/ffmpeg.tar.xz "$FFMPEG_URL" && tar -xJf /tmp/ffmpeg.tar.xz -C /opt && break
+            echo "ffmpeg download failed (try $try of 5) - trying again"; rm -f /tmp/ffmpeg.tar.xz; sleep $((try * 10))
+          done
+          rm -f /tmp/ffmpeg.tar.xz
+          test -x /opt/ffmpeg-master-latest-linux64-gpl/bin/ffmpeg
           echo "/opt/ffmpeg-master-latest-linux64-gpl/bin" >> "$GITHUB_PATH"
 
       - name: Work folder on the large disk
